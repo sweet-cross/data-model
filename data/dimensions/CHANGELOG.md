@@ -6,6 +6,18 @@ dimension data bundle as a whole; see
 [docs/Dimensions/versioning.md](../../docs/Dimensions/versioning.md) for the
 bump-rule table and release process.
 
+## 0.2.5 — 2026-12-17
+
+- [MINOR] `dim_building`: column `color` added
+- [MINOR] `dim_clim_sce`: column `color` added
+- [MINOR] `dim_endusesector`: column `color` added
+- [MINOR] `dim_iso_region`: column `color` added
+- [MINOR] `dim_model`: column `version` added
+- [PATCH] `dim_tech_methane`: row `waste_gasification_methane` semantic change (color)
+- [PATCH] `dim_tech_methane`: row `wood_gasification_methane` semantic change (color)
+- [MINOR] `dim_trn_mode_freight`: column `color` added
+- [MINOR] `dim_trn_mode_private`: column `color` added
+
 ## 0.2.4 — 2026-09-07
 
 - [MINOR] `dim_scenario`: row `74` structural change (group)
