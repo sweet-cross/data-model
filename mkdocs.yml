@@ -1,8 +1,8 @@
 site_name: CROSS Data Model Documentation
 site_description: Documentation for the data model used in SWEET-CROSS.
 site_author: SWEET-CROSS Team
-repo_url: https://github.com/sweet-cross/cross_back
-repo_name: sweet-cross/cross_back
+repo_url: https://github.com/sweet-cross/data-model
+repo_name: sweet-cross/data-model
 edit_uri: edit/main/docs/
 
 theme:
