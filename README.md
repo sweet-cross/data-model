@@ -1,6 +1,6 @@
 # Cross Data Model Documentation
 
-Source for the [Cross Data Model](https://github.com/sweet-cross/cross_back) documentation site (mkdocs + Material).
+Source for the [Cross Data Model](https://github.com/sweet-cross/data-model) documentation site (mkdocs + Material).
 
 ## Local development
 

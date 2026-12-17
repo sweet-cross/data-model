@@ -167,6 +167,58 @@ def _changed_column_names(
     return changed
 
 
+def _has_values_outside(
+    headers: list[str], other_headers: list[str], row: list[str]
+) -> bool:
+    """Return whether ``row`` has a non-empty cell in a column ``other_headers`` lacks.
+
+    Used to decide whether a row whose shared columns are all equal still
+    differs: it does only if it carries data in an added or removed column.
+    Empty cells in such a column are padding from the column change itself,
+    which is already reported at the sheet level.
+    """
+    return any(
+        h not in other_headers and i < len(row) and row[i] != ""
+        for i, h in enumerate(headers)
+    )
+
+
+def _row_changed(
+    old_headers: list[str],
+    new_headers: list[str],
+    old_row: list[str],
+    new_row: list[str],
+    changed_columns: list[str],
+) -> bool:
+    """Return whether two rows with the same key differ in content.
+
+    A row differs if a shared column changed value, or if it has data in a
+    column that was added or removed. Comparing the raw lists instead would
+    flag every row of a sheet as soon as a column is added or removed,
+    because the row lengths change.
+    """
+    return bool(
+        changed_columns
+        or _has_values_outside(old_headers, new_headers, old_row)
+        or _has_values_outside(new_headers, old_headers, new_row)
+    )
+
+
+def _drop_empty_columns(rows: list[list[str]]) -> list[list[str]]:
+    """Remove columns whose header and every cell are empty.
+
+    Such columns hold no data (typically leftover formatting in the sheet),
+    so adding or deleting them must not show up as a column change.
+    """
+    if not rows:
+        return rows
+    width = max(len(r) for r in rows)
+    keep = [j for j in range(width) if any(j < len(r) and r[j] != "" for r in rows)]
+    if len(keep) == width:
+        return rows
+    return [[r[j] if j < len(r) else "" for j in keep] for r in rows]
+
+
 def _compute_sheet_diff_id(
     old_rows: list[list[str]],
     new_rows: list[list[str]],
@@ -269,6 +321,10 @@ def _compute_sheet_diff_id(
                     and id_col_new < len(new_row)
                     and old_row[id_col_old] != new_row[id_col_new]
                 )
+                if not id_changed and not _row_changed(
+                    old_headers, new_headers, old_row, new_row, changed_columns
+                ):
+                    continue
                 row_changes.append(
                     {
                         "type": "changed",
@@ -332,6 +388,10 @@ def _compute_sheet_diff_positional(
             changed_columns = _changed_column_names(
                 old_headers, new_headers, old_row, new_row
             )
+            if not _row_changed(
+                old_headers, new_headers, old_row, new_row, changed_columns
+            ):
+                continue
             row_changes.append(
                 {
                     "type": "changed",
@@ -401,8 +461,8 @@ def compute_diff(
             sheets[sheet] = {"event": "removed"}
             continue
 
-        old_rows = old_data[sheet]
-        new_rows = new_data[sheet]
+        old_rows = _drop_empty_columns(old_data[sheet])
+        new_rows = _drop_empty_columns(new_data[sheet])
 
         headers = old_rows[0] if old_rows else new_rows[0] if new_rows else []
         if not headers:

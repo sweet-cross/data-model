@@ -195,6 +195,32 @@ def test_sheet_diff_id_column_removed(make_sheet):
     assert sd["columns_removed"] == ["extra"]
 
 
+def test_sheet_diff_id_empty_column_added_flags_no_rows(make_sheet):
+    # Adding an empty column pads every row with "" — that alone must not
+    # mark rows as changed; the column add is reported at sheet level.
+    old = make_sheet(["id", "label"], ["A", "Alpha"], ["B", "Beta"])
+    new = make_sheet(["id", "label", "color"], ["A", "Alpha", ""], ["B", "Beta", ""])
+    sd = _compute_sheet_diff_id(old, new)
+    assert sd["columns_added"] == ["color"]
+    assert sd["row_changes"] == []
+
+
+def test_sheet_diff_id_column_added_with_value_flags_row(make_sheet):
+    old = make_sheet(["id", "label"], ["A", "Alpha"], ["B", "Beta"])
+    new = make_sheet(["id", "label", "color"], ["A", "Alpha", "#fff"], ["B", "Beta", ""])
+    sd = _compute_sheet_diff_id(old, new)
+    assert [c["key"] for c in sd["row_changes"]] == ["A"]
+    assert sd["row_changes"][0]["changed_columns"] == []
+
+
+def test_sheet_diff_id_empty_column_removed_flags_no_rows(make_sheet):
+    old = make_sheet(["id", "label", "color"], ["A", "Alpha", ""])
+    new = make_sheet(["id", "label"], ["A", "Alpha"])
+    sd = _compute_sheet_diff_id(old, new)
+    assert sd["columns_removed"] == ["color"]
+    assert sd["row_changes"] == []
+
+
 def test_sheet_diff_id_duplicate_in_old(make_sheet):
     old = make_sheet(["id", "label"], ["A", "x"], ["A", "y"])
     new = make_sheet(["id", "label"], ["A", "x"])
@@ -326,6 +352,29 @@ def test_compute_diff_mixed_with_errors(make_sheet):
     assert diff["sheets"]["broken"]["event"] == "error"
     assert diff["sheets"]["to_modify"]["event"] == "modified"
     assert diff["sheets"]["added_sheet"]["event"] == "added"
+
+
+def test_compute_diff_ignores_removed_blank_columns(make_sheet):
+    # Unnamed, fully empty trailing columns are formatting leftovers, not data.
+    old = {"dim": make_sheet(["id", "label", "", ""], ["A", "x", "", ""])}
+    new = {"dim": make_sheet(["id", "label"], ["A", "x"])}
+    assert compute_diff(old, new)["sheets"]["dim"] == {"event": "unchanged"}
+
+
+def test_compute_diff_keeps_blank_header_column_with_data(make_sheet):
+    old = {"dim": make_sheet(["id", "label", ""], ["A", "x", "note"])}
+    new = {"dim": make_sheet(["id", "label"], ["A", "x"])}
+    sd = compute_diff(old, new)["sheets"]["dim"]
+    assert sd["columns_removed"] == [""]
+    assert [c["key"] for c in sd["row_changes"]] == ["A"]
+
+
+def test_compute_diff_positional_empty_column_added_flags_no_rows(make_sheet):
+    old = {"flat": make_sheet(["a", "b"], ["1", "2"])}
+    new = {"flat": make_sheet(["a", "b", "c"], ["1", "2", ""])}
+    sd = compute_diff(old, new)["sheets"]["flat"]
+    assert sd["columns_added"] == ["c"]
+    assert sd["row_changes"] == []
 
 
 def test_compute_diff_no_id_column_takes_positional_path(make_sheet):
