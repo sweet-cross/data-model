@@ -1,0 +1,156 @@
+# ----------------------------------------------------------------------------
+#                         TABLE DESCRIPTION
+# ----------------------------------------------------------------------------
+name: submission_dimensions
+project_name: cross_core
+title: Hierarchical dimensions
+description: |
+  This contract fixes the structure of the submission of the hierarchical
+  dimensions of the data model, one submission per dimension release. Every
+  submission carries all of them and replaces everything submitted before.
+  `dim_model` and `dim_scenario` are not part of it: they have their own
+  columns and their own Submission Contracts.
+
+replace_key: all
+# ----------------------------------------------------------------------------
+#              THE SUBMISSION FILE
+# ----------------------------------------------------------------------------
+# The fixed columns of a hierarchical dimension, plus the routing column
+# `dimension`. They duplicate the dimension schema of the data model: a change
+# there must be mirrored here by hand.
+tableschema:
+  fields:
+    # No `enum` here: this is the routing column, so its enum is derived from
+    # the `filters` of `extraction.targets` below. Authoring one is an error.
+    - name: dimension
+      type: string
+      title: Dimension
+      description: Name of the dimension the element belongs to
+      constraints:
+        required: true
+
+    # Not unique here, unlike in a dimension: the same id occurs in several
+    # dimensions (e.g. `other`).
+    - name: id
+      type: string
+      title: ID
+      description: |
+        Unique name of the element within its dimension (only lowercase
+        letters, numbers, and underscores; must start with a letter)
+      constraints:
+        required: true
+        maxLength: 100
+        pattern: "^[a-zA-Z][a-zA-Z0-9_]*$"
+
+    - name: level
+      type: integer
+      title: Hierarchical level
+      description: The level within the classification hierarchy
+      constraints:
+        required: true
+        minimum: 0
+
+    - name: parent_id
+      type: string
+      title: Link to parent
+      description: The id of the parent element in the same dimension
+      constraints:
+        maxLength: 100
+        pattern: "^[a-zA-Z][a-zA-Z0-9_]*$"
+
+    - name: label
+      type: string
+      title: Label
+      description: Labels used in graphs etc. to denote the element
+      constraints:
+        maxLength: 255
+
+    - name: description
+      type: string
+      title: Description
+      description: Description of a single element
+
+    - name: color
+      type: string
+      title: Color
+      description: Color associated with the dimension entry
+      constraints:
+        maxLength: 7
+        pattern: "^#(?:[0-9a-fA-F]{3}){1,2}$"
+
+extraction:
+  routing_column: dimension
+
+  transformation_profiles:
+    dimension:
+      - type: drop_columns
+        columns: [dimension]
+
+  targets:
+    - name: dim_building
+      contract: dim_building
+      transformation_profile: dimension
+
+    - name: dim_endusesector
+      contract: dim_endusesector
+      transformation_profile: dimension
+
+    - name: dim_fuel
+      contract: dim_fuel
+      transformation_profile: dimension
+
+    - name: dim_iso_region
+      contract: dim_iso_region
+      transformation_profile: dimension
+
+    - name: dim_resource
+      contract: dim_resource
+      transformation_profile: dimension
+
+    - name: dim_tech_generation
+      contract: dim_tech_generation
+      transformation_profile: dimension
+
+    - name: dim_tech_heat
+      contract: dim_tech_heat
+      transformation_profile: dimension
+
+    - name: dim_tech_hydrogen
+      contract: dim_tech_hydrogen
+      transformation_profile: dimension
+
+    - name: dim_tech_liquids
+      contract: dim_tech_liquids
+      transformation_profile: dimension
+
+    - name: dim_tech_methane
+      contract: dim_tech_methane
+      transformation_profile: dimension
+
+    - name: dim_tech_storage
+      contract: dim_tech_storage
+      transformation_profile: dimension
+
+    - name: dim_trn_mode_freight
+      contract: dim_trn_mode_freight
+      transformation_profile: dimension
+
+    - name: dim_trn_mode_private
+      contract: dim_trn_mode_private
+      transformation_profile: dimension
+
+    - name: dim_use_elec
+      contract: dim_use_elec
+      transformation_profile: dimension
+
+    - name: dim_use_hydrogen
+      contract: dim_use_hydrogen
+      transformation_profile: dimension
+
+    - name: dim_use_liquids
+      contract: dim_use_liquids
+      transformation_profile: dimension
+
+    - name: dim_use_methane
+      contract: dim_use_methane
+      transformation_profile: dimension
