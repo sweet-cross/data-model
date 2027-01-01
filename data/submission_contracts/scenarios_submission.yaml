@@ -1,0 +1,70 @@
+# ----------------------------------------------------------------------------
+#                         TABLE DESCRIPTION
+# ----------------------------------------------------------------------------
+name: submission_scenarios
+project_name: cross_core
+title: Scenarios
+description: |
+  This contract fixes the structure of the submission of the scenarios in
+  `dim_scenario`. Every submission carries the full list of scenarios and
+  replaces everything submitted before: to add or change a scenario, resubmit
+  all of them.
+
+replace_key: all
+# ----------------------------------------------------------------------------
+#              THE SUBMISSION FILE
+# ----------------------------------------------------------------------------
+# The columns of `dim_scenario`, plus the routing column `dimension`. A
+# Submission Contract needs a routing column even with a single target.
+tableschema:
+  fields:
+    # No `enum` here: this is the routing column, so its enum is derived from
+    # the `filters` of `extraction.targets` below. Authoring one is an error.
+    - name: dimension
+      type: string
+      title: Dimension
+      description: Name of the dimension, always `dim_scenario`
+      constraints:
+        required: true
+
+    - name: name
+      type: string
+      title: Name
+      description: Name of the scenario. This is unique within the scenario group.
+      constraints:
+        required: true
+        maxLength: 50
+
+    - name: group
+      type: string
+      title: Group
+      description: The id of the scenario group this scenario belongs to
+      constraints:
+        required: true
+
+    - name: variant
+      type: string
+      title: Variant
+      description: The variant of the scenario
+
+    - name: label
+      type: string
+      title: Label
+      description: Labels used in graphs etc. to denote the element
+      constraints:
+        maxLength: 255
+
+    - name: description
+      type: string
+      title: Description
+      description: Explanation and documentation of a single element
+
+extraction:
+  routing_column: dimension
+
+  targets:
+    - name: dim_scenario
+      contract: dim_scenario
+      transformations:
+        - type: drop_columns
+          columns: [dimension]
